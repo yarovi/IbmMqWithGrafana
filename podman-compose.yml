@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"      # Puerto AMQP (para conexiones de apps)
+      - "15672:15672"    # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+      #RABBITMQ_ERLANG_COOKIE: 'SWQOKODSQALRPCLN'
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq  # 👈 Persistencia de colas/mensajes
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro  # 👈 Configuración personalizada
+    networks:
+      - monitoring
+    healthcheck:  # 👈 Opcional: para que dependa de salud real
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  rabbitmq-exporter:
+    image: kbudde/rabbitmq-exporter
+    ports:
+      - "9419:9419"      # Métricas del exporter
+    environment:
+      RABBIT_URL: http://guest:guest@rabbitmq:15672  # ✅ Correcto
+      RABBIT_USER: guest
+      RABBIT_PASSWORD: guest
+      PUBLISH_PORT: 9419
+      SKIPVERIFY: "true"
+    networks:
+      - monitoring
+    depends_on:
+      - rabbitmq
+    # 👇 Importante: el exporter necesita esperar a que RabbitMQ esté listo
+    restart: on-failure
+
+  prometheus:
+    image: prom/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    networks:
+      - monitoring
+    depends_on:
+      - rabbitmq-exporter
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus
+      - loki
+    environment:
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel  # 👈 Opcional
+
+  loki:
+    image: grafana/loki:2.9.0
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki-data:/loki
+    networks:
+      - monitoring
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    volumes:
+      - ./tmp:/tmp  # ⚠️ Ojo: esto es para logs de apps, no para RabbitMQ
+      - ./promtail-config.yml:/etc/promtail/config.yml
+      - promtail-positions:/tmp/positions
+    command: -config.file=/etc/promtail/config.yml
+    networks:
+      - monitoring
+
+# 👇 Agregué volumen para RabbitMQ
+volumes:
+  rabbitmq-data:      # 👈 NUEVO: persistencia de RabbitMQ
+  prometheus-data:
+  grafana-data:
+  loki-data:
+  promtail-positions:
+
+networks:
+  monitoring:
+    driver: bridge

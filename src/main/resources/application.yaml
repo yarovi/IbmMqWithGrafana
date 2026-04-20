@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: IbmMqWithGrafana
+  cloud:
+    function:
+      definition: supplier;consumer  # 👈 Definir ambos beans
+    stream:
+      bindings:
+        supplier-out-0:  # 👈 Para producir (output)
+          destination: greetings-queue
+          producer:
+            required-groups: producer-group
+        consumer-in-0:    # 👈 Para consumir (input)
+          destination: greetings-queue
+          group: consumer-group
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: "*"
+    metrics:
+      enable:
+        all: true
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.stream: DEBUG

@@ -1,8 +1,8 @@
-package org.yasmani.io.ibmmqwithgrafana.Infrastructure.persistence;
+package org.yasmani.io.ibmmqwithgrafana.Infrastructure.adapter.out.persistence;
 
 import org.springframework.stereotype.Repository;
 import org.yasmani.io.ibmmqwithgrafana.domain.model.GreetingMessage;
-import org.yasmani.io.ibmmqwithgrafana.domain.port.out.MessageRepositoryPort;
+import org.yasmani.io.ibmmqwithgrafana.application.port.out.MessageRepositoryPort;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 

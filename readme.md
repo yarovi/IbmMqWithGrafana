@@ -1,11 +1,27 @@
-docker compose up rabbitmq
+# 0.- Credential Grafana
+    Import add a Empty character to start the credential.
+# 1. Comprobar sustitución de .env
+podman-compose config
 
-docker compose up rabbitmq-exporter
+# 2. Localizar Grafana
+podman ps
 
-docker compose up prometheus
+# 3. Comprobar variables reales del contenedor
+podman exec -it <grafana> env | grep GF_SECURITY
 
-docker compose up grafana
+# 4. Detectar espacios/caracteres adicionales
+podman exec -it <grafana> sh -c \
+'printf "USER=[%s]\nPASS=[%s]\n" "$GF_SECURITY_ADMIN_USER" "$GF_SECURITY_ADMIN_PASSWORD"'
 
-http://host.docker.internal:9090
+# 5. Comprobar longitudes
+podman exec -it <grafana> sh -c \
+'echo "USER length: ${#GF_SECURITY_ADMIN_USER}"; echo "PASS length: ${#GF_SECURITY_ADMIN_PASSWORD}"'
 
-rabbitmq_queue_consumers{queue="greetings-queue"}
+# 6. Revisar .env
+cat -vet .env
+
+# 7. Revisar persistencia
+podman exec -it <grafana> ls -lah /var/lib/grafana
+
+# 8. Revisar logs
+podman logs <grafana> 2>&1 | grep -i auth

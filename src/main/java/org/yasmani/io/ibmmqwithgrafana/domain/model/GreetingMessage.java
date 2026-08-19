@@ -1,5 +1,9 @@
 package org.yasmani.io.ibmmqwithgrafana.domain.model;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
-public record GreetingMessage(String text, LocalDateTime createdAt) {}
+public record GreetingMessage(
+    String id,
+    String message,
+    Instant createdAt
+) {}
